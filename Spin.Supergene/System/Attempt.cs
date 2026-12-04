@@ -1,8 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
+
+using JetBrains.Annotations;
 
 namespace System;
 
@@ -26,8 +25,12 @@ public class Attempt
   public void Assert(string exceptionMessage = null)
   {
     if (!Success)
-      throw Exception ?? new Exception(exceptionMessage ?? Error ?? "Attempt failed");
+      Throw(exceptionMessage);
   }
+
+  [DoesNotReturn]
+  [ContractAnnotation("=> halt")]
+  public void Throw(string exceptionMessage = null) => throw (Exception ?? new Exception(exceptionMessage ?? Error ?? "Attempt failed"));
 
   public static implicit operator bool(Attempt d) => d.Success;
 

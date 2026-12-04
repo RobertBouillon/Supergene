@@ -1,8 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
+﻿using System.IO;
+using System.Runtime.ExceptionServices;
 
 namespace System;
 
@@ -30,6 +27,12 @@ public class FluentTry
     public new StatefulTry<T> Catch()
     {
       base.Catch();
+      return this;
+    }
+
+    public new StatefulTry<T> Catch<T1>() where T1: Exception
+    {
+      base.Catch<T1>();
       return this;
     }
 
@@ -71,9 +74,16 @@ public class FluentTry
       error = _error;
       return base.Succeeded;
     }
+
+    public new StatefulTry<T> Assert()
+    {
+      base.Assert();
+      return this;
+    }
   }
 
   private Exception _error;
+  private ExceptionDispatchInfo? _exceptionDispatch;
   private bool _handled = false;
   protected FluentTry() { }
   public FluentTry(Action action)
@@ -84,8 +94,17 @@ public class FluentTry
     }
     catch (Exception ex)
     {
+      _exceptionDispatch = ExceptionDispatchInfo.Capture(ex);
       _error = ex;
     }
+  }
+
+  public FluentTry Catch<T1>() where T1: Exception
+  {
+    if (_error != null && !_handled && _error is T1)
+      _handled = true;
+
+    return this;
   }
 
   public FluentTry Catch()
@@ -144,6 +163,13 @@ public class FluentTry
   public FluentTry Finally(Action action)
   {
     action();
+    return this;
+  }
+
+  public FluentTry Assert()
+  {
+    if (_error is not null && !_handled)
+      _exceptionDispatch.Throw();
     return this;
   }
 
